@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Digital Forensics Dashboard</title>
+    
+    <!-- External Libraries -->
+    <!-- PapaParse for CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- SheetJS for Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js for Graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- vis-network for Connection Graphs -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <!-- Leaflet for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- html2pdf for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="ph-fill ph-shield-check shield-icon"></i>
+                <div class="brand">
+                    <h2>FORENSICS-AI</h2>
+                    <p>Law Enforcement System</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav-links">
+                    <li class="nav-item active" data-target="dashboard-panel">
+                        <i class="ph ph-squares-four"></i> Dashboard Overview
+                    </li>
+                    <li class="nav-item" data-target="cdr-panel">
+                        <i class="ph ph-phone-call"></i> CDR Analysis
+                    </li>
+                    <li class="nav-item" data-target="tower-panel">
+                        <i class="ph ph-broadcast"></i> Tower Dump
+                    </li>
+                    <li class="nav-item" data-target="ipdr-panel">
+                        <i class="ph ph-globe"></i> IPDR Analysis
+                    </li>
+                    <li class="nav-item" data-target="cross-panel">
+                        <i class="ph ph-intersect"></i> Cross Analysis <span class="badge red">HOT</span>
+                    </li>
+                    <li class="nav-item" data-target="voice-panel">
+                        <i class="ph ph-microphone-stage"></i> Voice Forensics
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-upload">
+                <h3 class="section-title">Data Ingestion</h3>
+                <label class="upload-btn">
+                    <i class="ph ph-upload-simple"></i> Upload CDR (CSV/XLSX)
+                    <input type="file" id="upload-cdr" accept=".csv, .xlsx" hidden>
+                </label>
+                <label class="upload-btn">
+                    <i class="ph ph-upload-simple"></i> Upload Tower Dump
+                    <input type="file" id="upload-tower" accept=".csv, .xlsx" hidden>
+                </label>
+                <label class="upload-btn">
+                    <i class="ph ph-upload-simple"></i> Upload IPDR
+                    <input type="file" id="upload-ipdr" accept=".csv, .xlsx" hidden>
+                </label>
+                <label class="upload-btn audio-btn">
+                    <i class="ph ph-microphone"></i> Upload Audio Files 🎤
+                    <input type="file" id="upload-audio" accept="audio/*" hidden>
+                </label>
+            </div>
+            
+            <div class="sidebar-filters">
+                <h3 class="section-title">Global Filters</h3>
+                <div class="filter-group">
+                    <label>Date Range</label>
+                    <input type="date" id="filter-date-start" class="input-dark" />
+                    <input type="date" id="filter-date-end" class="input-dark" />
+                </div>
+                <div class="filter-group">
+                    <label>Target Number</label>
+                    <input type="text" id="filter-number" class="input-dark" placeholder="e.g. 9876543210" />
+                </div>
+                <button class="action-btn gold-btn" id="apply-filters-btn">Apply Filters</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-titles">
+                    <h1>AI Digital Forensics Dashboard</h1>
+                    <p>Advanced Threat & Suspect Correlation Engine</p>
+                </div>
+                <div class="header-actions">
+                    <button class="action-btn" id="export-pdf-btn">
+                        <i class="ph ph-file-pdf"></i> Export Report
+                    </button>
+                    <div class="status-indicator">
+                        <span class="status-dot green"></span> System Ready
+                    </div>
+                </div>
+            </header>
+
+            <div class="panels-container">
+                <!-- Dashboard Panel -->
+                <section id="dashboard-panel" class="panel active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="ph ph-database"></i></div>
+                            <div class="stat-info">
+                                <h3>Total Records Analyzed</h3>
+                                <p id="stat-total-records">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon red"><i class="ph ph-warning-circle"></i></div>
+                            <div class="stat-info">
+                                <h3>High Risk Suspects</h3>
+                                <p id="stat-high-risk">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon orange"><i class="ph ph-crosshair"></i></div>
+                            <div class="stat-info">
+                                <h3>Flagged Numbers</h3>
+                                <p id="stat-flagged">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-row">
+                        <div class="chart-container">
+                            <h3>Activity Outline (Last 7 Days)</h3>
+                            <canvas id="overview-chart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CDR Panel -->
+                <section id="cdr-panel" class="panel">
+                    <div class="panel-header">
+                        <h2>CALL DETAIL RECORDS (CDR) ANALYSIS</h2>
+                    </div>
+                    <div class="grid-2-col">
+                        <div class="card">
+                            <h3>Top Contacted Numbers</h3>
+                            <ul id="cdr-top-contacts" class="list-view">
+                                <li class="empty-state">No data uploaded.</li>
+                            </ul>
+                        </div>
+                        <div class="card">
+                            <h3>Call Timeline</h3>
+                            <canvas id="cdr-timeline-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card mt-4">
+                        <h3>Suspicious Activity (Late Night / Short Bursts)</h3>
+                        <table class="data-table" id="cdr-suspicious-table">
+                            <thead>
+                                <tr>
+                                    <th>Number</th>
+                                    <th>Reason</th>
+                                    <th>Frequency</th>
+                                    <th>Risk Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="4" class="empty-state">No data uploaded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Tower Dump Panel -->
+                <section id="tower-panel" class="panel">
+                    <div class="panel-header">
+                        <h2>TOWER DUMP ANALYSIS</h2>
+                    </div>
+                    <div class="grid-2-col">
+                        <div class="card">
+                            <h3>New Numbers Detected (Date Anomaly)</h3>
+                            <ul id="tower-new-numbers" class="list-view">
+                                <li class="empty-state">No data uploaded.</li>
+                            </ul>
+                        </div>
+                        <div class="card map-card">
+                            <h3>Location Heatmap</h3>
+                            <div id="tower-map" style="height: 300px; border-radius: 8px;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- IPDR Panel -->
+                <section id="ipdr-panel" class="panel">
+                    <div class="panel-header">
+                        <h2>IPDR ANALYSIS</h2>
+                    </div>
+                    <div class="grid-2-col">
+                        <div class="card">
+                            <h3>App/Website Usage Frequency</h3>
+                            <canvas id="ipdr-usage-chart"></canvas>
+                        </div>
+                        <div class="card">
+                            <h3>Suspicious Internet Activity</h3>
+                            <ul id="ipdr-suspicious-list" class="list-view">
+                                <li class="empty-state">No data uploaded.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Cross Analysis Panel -->
+                <section id="cross-panel" class="panel">
+                    <div class="panel-header critical-header">
+                        <i class="ph-fill ph-warning"></i>
+                        <h2>CROSS-DATA CORRELATION ENGINE</h2>
+                    </div>
+                    <div class="card alert-card">
+                        <p>This module identifies "High Priority Suspects" by intersecting Target presence in Tower Dumps, frequency of contact in CDR, and suspicious IPDR usage.</p>
+                    </div>
+                    
+                    <div class="card mt-4" style="height: 500px;">
+                        <h3>Connection Graph (Network Visualization)</h3>
+                        <div id="cross-network-graph" style="height: 400px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;"></div>
+                    </div>
+                    
+                    <div class="card mt-4">
+                        <h3>High Priority Suspects</h3>
+                        <table class="data-table" id="cross-suspects-table">
+                            <thead>
+                                <tr>
+                                    <th>Target Number</th>
+                                    <th>Combined Reasoning</th>
+                                    <th>Suspicion Level</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="4" class="empty-state">Run Correlation Engine...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Voice Forensics Panel -->
+                <section id="voice-panel" class="panel">
+                    <div class="panel-header">
+                        <h2>VOICE FORENSICS MODULE</h2>
+                        <span class="badge gold">ADVANCED</span>
+                    </div>
+                    <div class="grid-2-col">
+                        <div class="card">
+                            <h3>Audio File Analysis</h3>
+                            <div class="audio-player-wrapper">
+                                <p class="text-muted">Upload an audio file to analyze sentiment and speaker matching.</p>
+                                <audio id="audio-preview" controls class="mt-2" style="width: 100%; display:none;"></audio>
+                                <button class="action-btn gold-btn mt-4" id="analyze-audio-btn" disabled>Analyze Voice Signature</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Results</h3>
+                            <ul class="list-view" id="voice-results">
+                                <li class="empty-state">Waiting for audio input...</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Floating Chatbot -->
+        <div class="chatbot-container">
+            <div class="chatbot-header">
+                <div>
+                    <i class="ph-fill ph-robot"></i> AI Assistant
+                </div>
+                <button id="toggle-chatbot"><i class="ph ph-caret-down"></i></button>
+            </div>
+            <div class="chatbot-messages" id="chatbot-messages">
+                <div class="msg system-msg">
+                    <div class="msg-content">Welcome Officer. I am ready to query the datasets. Try asking: "Find suspects", "Who was at the crime location?", "Show late night calls".</div>
+                </div>
+            </div>
+            <div class="chatbot-input">
+                <input type="text" id="chat-input-box" placeholder="Ask a command..." />
+                <button id="send-chat-btn"><i class="ph-fill ph-paper-plane-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
